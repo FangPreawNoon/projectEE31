@@ -79,6 +79,9 @@ html.dark body{background:#0b0b1a}
         <input id="p-who" type="text" placeholder="ชื่อผู้แจ้งซ่อม" class="inp"></div>
       <div><label class="block text-sm font-medium mb-1">6. แผนกผู้แจ้ง</label>
         <select id="p-dept" class="inp"><option value="">-- เลือกแผนก --</option><option>VSM 1</option><option>VSM 2</option><option>VSM 3</option><option>VSM 4</option><option>S-500</option><option>S-600</option><option>OFFICE</option></select></div>
+      <div><label class="block text-sm font-medium mb-1">7. รูปภาพประกอบ <span class="font-normal text-xs text-slate-500">(ไม่บังคับ · สูงสุด 5 รูป)</span></label>
+        <input id="p-img" type="file" accept="image/*" multiple class="inp">
+        <div id="p-imgp" class="flex flex-wrap gap-2 mt-2"></div></div>
       <button class="btn">📝 ส่งรายการแจ้งซ่อม</button>
     </form>
   </section>
@@ -213,7 +216,7 @@ const popBlocked=()=>Swal.fire({...sw(),icon:'warning',title:'เบราว์
 function exportOne(t){
   const w=window.open('','_blank');
   const body='<h2>ข้อมูลการแจ้งซ่อม</h2>'+kvT([['เครื่องจักร',t.motor],['ไลน์ผลิต',t.line],['เครื่องจักรหยุด',t.stop],['Effect Type',t.eff],['ผู้แจ้งซ่อม',t.reporter],['แผนกผู้แจ้ง',t.section],['พื้นที่ / อาคาร',t.loc],['เวลาแจ้ง',t.date],['สถานะ',SL[t.status]||t.stat]])
-   +'<h2>ปัญหา / อาการ</h2><div class="box">'+esc(t.title)+'</div>'
+   +'<h2>ปัญหา / อาการ</h2><div class="box">'+esc(t.title)+'</div>'+(t.rimgs&&t.rimgs.length?'<h2>รูปตอนแจ้งซ่อม</h2><div class="im">'+t.rimgs.map(u=>'<img src="'+esc(imgSrc(u))+'">').join('')+'</div>':'')
    +(t.plan?'<h2>แผนดำเนินการ</h2>'+kvT([['ผู้รับผิดชอบ',t.plan.owner+(t.plan.sec&&t.plan.sec!=='—'?' · '+t.plan.sec:'')],['คาดว่าจะเสร็จ',t.plan.eta]])+'<div class="box" style="margin-top:6px">'+esc(t.plan.how||'')+'</div>':'')
    +(t.fix?'<h2>ผลการแก้ไข</h2>'+kvT([['ช่างผู้แก้ไข',t.fix.tech+(t.fix.sec&&t.fix.sec!=='—'?' · '+t.fix.sec:'')],['เสร็จเมื่อ',t.finish||t.fix.end],['เวลาซ่อม (ชม.)',t.hrs]])+'<div class="box" style="margin-top:6px"><b>วิธีแก้ปัญหา:</b> '+esc(t.fix.how||'')+'</div>'
      +(t.fix.causes&&t.fix.causes.length?'<h2>Root Cause</h2>'+kvT(t.fix.causes.map(c=>[c.c,c.d])):'')+imgsH(t.fix.imgs):'');
@@ -289,6 +292,7 @@ const pn=x=>parseFloat(String(x).replace(/[,%]/g,''))||0;
 let remoteOn=false,doneTotal=0,doneOff=0,doneQ='',doneLoading=false,doneLoaded=false,doneSeq=300000;
 function rowToTask(v,id){const st=v[2]==='COMPLETE'?'done':v[2]==='REPAIRING'?'doing':'todo';
   const o={id,kind:'repair',status:st,zone:v[5],motor:v[6],title:v[7],wo:v[0],cat:CATMAP[v[8]]||'ME',loc:v[5],line:v[11]||'—',stop:v[10],reporter:v[3]||'ไม่ระบุ',section:v[4],date:v[1],urgent:v[2]==='MACHINE STOP',eff:v[9],stat:v[2]};
+  if(st!=='done')o.rimgs=splitImgs(v[25]);
   if(v[13]||v[15])o.plan={owner:v[13],sec:secOf(v[13]),eta:v[14],how:v[15]};
   if(st==='done'){o.finish=v[21]||'';o.hrs=v[22];o.done=(v[21]||v[1]).slice(0,10);if(v[16]||v[18])o.fix={tech:v[16],sec:v[17]||secOf(v[16]),how:v[18],end:v[21],causes:v[19]?[{c:v[19],d:''}]:[],imgs:splitImgs(v[25])}}
   return o}
@@ -407,6 +411,11 @@ let tTouched=false;
 const setNow=(f)=>{if(f||!tTouched){$('p-time').value=nowLocal();if(f)tTouched=false}};
 $('p-time').oninput=()=>{tTouched=true};
 $('p-now').onclick=()=>setNow(true);
+let repImgs=[];
+$('p-img').onchange=async ev=>{const fs=[...ev.target.files].slice(0,5);const box=$('p-imgp');box.innerHTML='<span class="text-xs text-slate-500">กำลังย่อรูป…</span>';
+  repImgs=(await Promise.all(fs.map(compressImg))).filter(Boolean);
+  box.innerHTML=repImgs.map(u=>`<img src="${u}" class="w-16 h-16 object-cover rounded-lg">`).join('');
+  if(ev.target.files.length>5)box.insertAdjacentHTML('beforeend','<span class="text-xs text-amber-500 self-center">ใช้เฉพาะ 5 รูปแรก</span>')};
 $('f-rep').onsubmit=async e=>{
   e.preventDefault();
   const ok=await save(async()=>{
@@ -417,9 +426,9 @@ $('f-rep').onsubmit=async e=>{
     const tv=$('p-time').value;
     if(!tv)throw new Error('กรุณาระบุเวลาที่แจ้งซ่อม');
     if(new Date(tv)>new Date(Date.now()+300000))throw new Error('เวลาที่แจ้งซ่อมต้องไม่เกินเวลาปัจจุบัน');
-    const mi=D.mc[m]||[];const res=await api('newRepair',{data:{ts:tv.replace('T',' '),reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,machine:m,issue:n,stop,status:'MACHINE STOP'}});tasks.push({id:nid++,kind:'repair',status:'todo',zone:'',motor:m,title:n,wo:res.wo,cat:'',loc:'—',line:mi[0]||'—',stop,reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,date:tv.replace('T',' '),urgent:stop==='หยุด'});
+    const mi=D.mc[m]||[];const res=await api('newRepair',{images:repImgs,data:{ts:tv.replace('T',' '),reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,machine:m,issue:n,stop,status:'MACHINE STOP'}});tasks.push({id:nid++,kind:'repair',status:'todo',zone:'',motor:m,title:n,wo:res.wo,cat:'',loc:'—',line:mi[0]||'—',stop,reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,date:tv.replace('T',' '),urgent:stop==='หยุด',rimgs:repImgs.slice()});
   },'ส่งรายการเข้าคิว “รอดำเนินการ” แล้ว',true);
-  if(ok){e.target.reset();tTouched=false;setNow(true);ktab='todo';go('kan')}
+  if(ok){e.target.reset();repImgs=[];$('p-imgp').innerHTML='';tTouched=false;setNow(true);ktab='todo';go('kan')}
 };
 
 const KL={ME:'Mechanical (ME)',EL:'Electrical (EE)',UT:'Utility (UT)',PM:'PM'},SL={todo:'รอดำเนินการ',doing:'กำลังดำเนินการ',late:'งานล่าช้า (PM)',done:'เสร็จสิ้น'};
@@ -433,7 +442,7 @@ function showDetail(t){
   const r=(l,v,c)=>`<div class="flex justify-between gap-4 py-2 border-b border-slate-200/60 dark:border-slate-700/60 text-sm"><span class="text-slate-500 shrink-0">${l}</span><span class="font-medium text-right ${c||''}">${v}</span></div>`;
   const stop=t.stop&&t.stop!=='—'?`<span class="${t.stop==='หยุด'?'text-pink-500':'text-emerald-500'}">${t.stop==='หยุด'?'🔴 ':'🟢 '}${esc(t.stop)}</span>`:'—';
   Swal.fire({...sw(),width:520,showConfirmButton:true,confirmButtonText:'ปิด',showDenyButton:true,denyButtonText:'📄 ส่งออก PDF',denyButtonColor:'#8b5cf6',preDeny:()=>{exportOne(t);return false},title:'รายละเอียดงาน',
-    html:`<div class="text-left">${r('หมายเลขเครื่องจักร',esc(t.motor))}${r('ไลน์ผลิต (Line)',esc(t.line||'—'))}${r('เครื่องจักรหยุดหรือไม่',stop)}${r('ผู้แจ้งซ่อม',esc(t.reporter||'—'))}${r('แผนกผู้แจ้ง (Section)',esc(t.section||'—'))}${r('พื้นที่ / อาคาร',esc(t.loc||'—'))}${r('หมวดหมู่',KL[t.cat]||(t.kind==='pm'?'PM':'แจ้งซ่อม'))}${r('เวลาแจ้ง',esc(t.date))}${r('สถานะ',SL[t.status])}<div class="pt-3 text-sm"><div class="text-slate-500 mb-1">ปัญหา / อาการ</div><div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-3 whitespace-pre-wrap">${esc(t.title)}</div></div>${ex(t,r)}</div>`});
+    html:`<div class="text-left">${r('หมายเลขเครื่องจักร',esc(t.motor))}${r('ไลน์ผลิต (Line)',esc(t.line||'—'))}${r('เครื่องจักรหยุดหรือไม่',stop)}${r('ผู้แจ้งซ่อม',esc(t.reporter||'—'))}${r('แผนกผู้แจ้ง (Section)',esc(t.section||'—'))}${r('พื้นที่ / อาคาร',esc(t.loc||'—'))}${r('หมวดหมู่',KL[t.cat]||(t.kind==='pm'?'PM':'แจ้งซ่อม'))}${r('เวลาแจ้ง',esc(t.date))}${r('สถานะ',SL[t.status])}<div class="pt-3 text-sm"><div class="text-slate-500 mb-1">ปัญหา / อาการ</div><div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-3 whitespace-pre-wrap">${esc(t.title)}</div></div>${t.rimgs&&t.rimgs.length?`<div class="pt-3 text-sm"><div class="text-slate-500 mb-1">รูปตอนแจ้งซ่อม</div><div class="grid grid-cols-4 gap-2">${t.rimgs.map(u=>`<a href="${esc(imgLink(u))}" target="_blank"><img src="${esc(imgSrc(u))}" class="w-full h-16 object-cover rounded-lg"></a>`).join('')}</div></div>`:''}${ex(t,r)}</div>`});
 }
 
 const RC=['LOADER','AIR CYLINDER','BELT','SCREW & NUT','BEARING','CONVEYOR','PUMP','SPINDLE','OIL LEAK','BALL SCREW','HEATTER','HYDRAULIC TUBE','AIR LEAK','CLAMP','FRL','SENSOR','SOLENOID VALVE','OVER LOAD','SERVO MOTOR','PLC MODULE','RELAY','TOUCH SCREEN','VACUUM SENSOR','SERVO AMPLIFIER','INDUCTION MOTOR','INVERTER','SERVO DRIVE','GEAR','UTILITY SUPPORT','SAFETY','SWITCH','PROGRAM','SHOT BLASTING RUBBER','WATER LEAK','PULLEY','SHAFT','อื่นๆ'];
