@@ -35,7 +35,8 @@ html.dark body{background:#0b0b1a}
 
   <!-- DASHBOARD -->
   <section id="v-dash" class="view on space-y-3">
-    <div class="rounded-2xl bg-white dark:bg-[#15152b] shadow px-4 py-3 font-bold flex flex-wrap items-center gap-x-3"><span class="bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">TENNECO KPI MAINTENANCE</span> <span class="text-xs font-normal opacity-80">PRODUCTION STOP · ม.ค.–ธ.ค. 2026 · ข้อมูลจาก BREAKDOWN-DATA.xlsx</span></div>
+    <div class="rounded-2xl bg-white dark:bg-[#15152b] shadow px-4 py-3 font-bold flex flex-wrap items-center gap-x-3"><span class="bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">TENNECO KPI MAINTENANCE</span> <span id="dash-sub" class="text-xs font-normal opacity-80">PRODUCTION STOP · ม.ค.–ธ.ค. 2026 · ข้อมูลจาก BREAKDOWN-DATA.xlsx</span></div>
+    <div id="dash-flt" class="rounded-2xl bg-white dark:bg-[#15152b] shadow p-3"></div>
     <div id="gc" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
     <div class="grid lg:grid-cols-5 gap-3">
       <div id="prod" class="lg:col-span-2 card"></div>
@@ -201,6 +202,88 @@ function printReport(w,title,sub,heads,rows){
   const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><h1>'+esc(title)+'</h1><div class="s">'+esc(sub)+' · ออกรายงาน '+new Date().toLocaleString('th-TH')+' · ทั้งหมด '+rows.length.toLocaleString()+' รายการ</div><table><thead><tr><th>#</th>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+r.map(c=>'<td>'+esc(c==null?'':c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></body></html>';
   if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},900);return true}
   return false}
+
+function printDoc(w,title,body){
+  const css='@page{size:A4;margin:14mm}body{font-family:"IBM Plex Sans Thai",Tahoma,sans-serif;font-size:13px;color:#111}h1{font-size:20px;margin:0}.hd{border-bottom:3px solid #6d28d9;padding-bottom:6px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end}.hd small{color:#555}h2{font-size:14px;background:#f1e8ff;color:#4c1d95;padding:4px 8px;margin:14px 0 6px;border-radius:4px}table{border-collapse:collapse;width:100%}td{border:1px solid #ddd;padding:5px 8px;vertical-align:top}td.k{width:30%;background:#fafafa;color:#555}.box{border:1px solid #ddd;padding:8px;white-space:pre-wrap;border-radius:4px}.im{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.im img{width:100%;height:150px;object-fit:cover;border:1px solid #ddd}';
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="hd"><h1>'+esc(title)+'</h1><small>Tenneco Maintenance · ออกรายงาน '+new Date().toLocaleString('th-TH')+'</small></div>'+body+'</body></html>';
+  if(!w)return false;w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},1600);return true}
+const kvT=rows=>'<table>'+rows.filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>'<tr><td class="k">'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>';
+const imgsH=l=>l&&l.length?'<h2>รูปภาพประกอบ</h2><div class="im">'+l.map(u=>'<img src="'+esc(imgSrc(u))+'">').join('')+'</div>':'';
+const popBlocked=()=>Swal.fire({...sw(),icon:'warning',title:'เบราว์เซอร์บล็อกหน้าต่างใหม่',text:'กรุณาอนุญาต pop-up ของเว็บนี้ แล้วกดส่งออกอีกครั้ง',confirmButtonText:'ตกลง'});
+function exportOne(t){
+  const w=window.open('','_blank');
+  const body='<h2>ข้อมูลการแจ้งซ่อม</h2>'+kvT([['เครื่องจักร',t.motor],['ไลน์ผลิต',t.line],['เครื่องจักรหยุด',t.stop],['Effect Type',t.eff],['ผู้แจ้งซ่อม',t.reporter],['แผนกผู้แจ้ง',t.section],['พื้นที่ / อาคาร',t.loc],['เวลาแจ้ง',t.date],['สถานะ',SL[t.status]||t.stat]])
+   +'<h2>ปัญหา / อาการ</h2><div class="box">'+esc(t.title)+'</div>'
+   +(t.plan?'<h2>แผนดำเนินการ</h2>'+kvT([['ผู้รับผิดชอบ',t.plan.owner+(t.plan.sec&&t.plan.sec!=='—'?' · '+t.plan.sec:'')],['คาดว่าจะเสร็จ',t.plan.eta]])+'<div class="box" style="margin-top:6px">'+esc(t.plan.how||'')+'</div>':'')
+   +(t.fix?'<h2>ผลการแก้ไข</h2>'+kvT([['ช่างผู้แก้ไข',t.fix.tech+(t.fix.sec&&t.fix.sec!=='—'?' · '+t.fix.sec:'')],['เสร็จเมื่อ',t.finish||t.fix.end],['เวลาซ่อม (ชม.)',t.hrs]])+'<div class="box" style="margin-top:6px"><b>วิธีแก้ปัญหา:</b> '+esc(t.fix.how||'')+'</div>'
+     +(t.fix.causes&&t.fix.causes.length?'<h2>Root Cause</h2>'+kvT(t.fix.causes.map(c=>[c.c,c.d])):'')+imgsH(t.fix.imgs):'');
+  if(!printDoc(w,'ใบงานซ่อม · '+t.motor,body))popBlocked()}
+function exportPM1(x){
+  const w=window.open('','_blank');
+  const n=x.plan?dd(x.plan,TODAY):null;
+  const body='<h2>ข้อมูลเครื่องจักร</h2>'+kvT([['เลขเครื่องจักร',x.code],['ชื่อ',x.name],['ตำแหน่ง',x.loc],['Level',x.lv],['วันที่ PM ตามแผน',x.plan],['สถานะ',x.end?'ทำเสร็จแล้ว':(n<0?'เกินกำหนด '+(-n)+' วัน':n===0?'วันนี้':'อีก '+n+' วัน')]])
+   +(x.end?'<h2>ผลการทำ PM</h2>'+kvT([['เริ่ม',x.src==='Excel'?'':x.start],['เสร็จ',x.end],['กระแส I (A)',x.i],['แรงดัน V (V)',x.v],['อุณหภูมิ T (°C)',x.t],['บันทึกโดย',x.src==='Excel'?'ไฟล์ Excel':x.by]])+imgsH(x.imgs):'');
+  if(!printDoc(w,'ใบ PM · '+x.code,body))popBlocked()}
+
+const DF={period:'year',from:'',to:'',line:'',eff:'',cat:'',mc:''};
+let dfSeq=0,dfT=null;
+const isoD=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+function dfRange(){
+  const t=new Date(),td=isoD(t);
+  if(DF.period==='7'){const f=new Date(t);f.setDate(f.getDate()-6);return[isoD(f),td]}
+  if(DF.period==='30'){const f=new Date(t);f.setDate(f.getDate()-29);return[isoD(f),td]}
+  if(DF.period==='month')return[td.slice(0,8)+'01',td];
+  if(DF.period==='custom')return[DF.from,DF.to];
+  return['',''];}
+function dfText(){
+  const [f,t]=dfRange();
+  return [f||t?('ช่วง '+(f||'…')+' ถึง '+(t||'วันนี้')):'ทั้งปี',DF.line&&'ไลน์ '+DF.line,DF.eff&&'Effect '+DF.eff,DF.cat&&'ประเภท '+DF.cat,DF.mc&&'เครื่อง '+DF.mc].filter(Boolean).join(' · ')}
+function buildDF(){
+  const box=$('dash-flt');if(!box||box.dataset.b)return;box.dataset.b=1;
+  const pb=(k,l)=>`<button type="button" data-p="${k}" class="dpb rounded-full px-3 py-1 text-xs border border-slate-300 dark:border-slate-600">${l}</button>`;
+  const sel=(id,l,arr)=>`<select id="${id}" class="inp"><option value="">${l}</option>${arr.map(x=>`<option>${x}</option>`).join('')}</select>`;
+  box.innerHTML=`<div class="flex flex-wrap items-center gap-1.5 mb-2"><span class="text-xs text-slate-500 mr-1">ช่วงเวลา</span>${pb('year','ทั้งปี')}${pb('month','เดือนนี้')}${pb('30','30 วัน')}${pb('7','7 วัน')}${pb('custom','กำหนดเอง')}<span id="df-st" class="ml-auto text-xs text-slate-500"></span></div>
+  <div class="grid grid-cols-2 lg:grid-cols-6 gap-2">
+    <div id="df-cust" class="col-span-2 grid grid-cols-2 gap-2 hidden"><input id="df-from" type="date" class="inp"><input id="df-to" type="date" class="inp"></div>
+    ${sel('df-line','ไลน์การผลิต (ทั้งหมด)',LINES)}${sel('df-eff','Effect Type (PRODUCTION STOP)',EFFS)}${sel('df-cat','ประเภทงาน (ทั้งหมด)',['ME','EE','UT'])}
+    <input id="df-mc" class="inp" placeholder="เลขเครื่องจักร">
+    <div class="flex gap-2 col-span-2 lg:col-span-1"><button id="df-clear" type="button" class="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 text-sm px-2 py-1.5">ล้าง</button><button id="df-pdf" type="button" class="flex-1 rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white text-sm px-2 py-1.5">📄 PDF</button></div>
+  </div>
+  <div id="df-note" class="text-[11px] text-slate-500 mt-2"></div>`;
+  const mark=()=>{document.querySelectorAll('.dpb').forEach(b=>{const on=b.dataset.p===DF.period;b.classList.toggle('bg-gradient-to-r',on);b.classList.toggle('from-pink-500',on);b.classList.toggle('to-purple-600',on);b.classList.toggle('text-white',on)});$('df-cust').classList.toggle('hidden',DF.period!=='custom')};
+  document.querySelectorAll('.dpb').forEach(b=>b.onclick=()=>{DF.period=b.dataset.p;mark();if(DF.period!=='custom')dfGo()});
+  [['df-from','from'],['df-to','to'],['df-line','line'],['df-eff','eff'],['df-cat','cat'],['df-mc','mc']].forEach(([id,k])=>{$(id).oninput=$(id).onchange=e=>{DF[k]=e.target.value.trim();clearTimeout(dfT);dfT=setTimeout(dfGo,600)}});
+  $('df-clear').onclick=()=>{Object.assign(DF,{period:'year',from:'',to:'',line:'',eff:'',cat:'',mc:''});['df-from','df-to','df-line','df-eff','df-cat','df-mc'].forEach(i=>$(i).value='');mark();dfGo()};
+  $('df-pdf').onclick=exportDash;mark();
+}
+async function dfGo(){
+  if(!remoteOn&&!API_URL)return;
+  const [f,t]=dfRange(),my=++dfSeq,st=$('df-st');
+  if(DF.period==='custom'&&!f&&!t)return;
+  if(st)st.textContent='กำลังคำนวณจากชีต…';$('dash-sub').textContent='PRODUCTION STOP · '+dfText();
+  try{
+    const q='summary&from='+f+'&to='+t+'&line='+encodeURIComponent(DF.line)+'&eff='+encodeURIComponent(DF.eff)+'&cat='+DF.cat+'&mc='+encodeURIComponent(DF.mc);
+    const sum=await apiGet(q);if(my!==dfSeq)return;
+    D.kpi=sum.kpi;D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top;
+    D.sc=sum.range;renderDash();
+    $('dash-sub').textContent=(DF.eff||'PRODUCTION STOP')+' · '+dfText();
+    if(st)st.textContent='';
+    $('df-note').textContent=sum.range.machineScoped?'* เมื่อกรองไลน์/เครื่อง ระบบไม่คำนวณ %DT และ MTBF เพราะไม่มีจำนวนเครื่องของไลน์นั้น (แสดง — แทน) · กราฟรายเดือนแสดงปี '+sum.range.year:'* KPI คิดจาก Effect Type ที่เลือก (ค่าเริ่มต้น PRODUCTION STOP) · กราฟรายเดือนแสดงปี '+sum.range.year;
+  }catch(e){if(my===dfSeq&&st)st.textContent='โหลดไม่สำเร็จ: '+e.message}
+}
+function exportDash(){
+  const w=window.open('','_blank'),k=D.kpi,rows=a=>kvT(a);
+  const cv=id=>{try{return dark?'':'<img src="'+$(id).toDataURL('image/png')+'" style="width:100%;height:190px;object-fit:contain">'}catch(e){return ''}};
+  const tbl=(h,r)=>'<table><tr>'+h.map(x=>'<td class="k"><b>'+esc(x)+'</b></td>').join('')+'</tr>'+r.map(x=>'<tr>'+x.map(c=>'<td>'+esc(c==null?'—':c)+'</td>').join('')+'</tr>').join('')+'</table>';
+  const body='<div class="box" style="margin-bottom:8px">'+esc((DF.eff||'PRODUCTION STOP')+' · '+dfText())+'</div><h2>สรุป KPI</h2>'+rows([['COMPLETED',k.comp],['REPAIRING',k.rep],["TODAY'S",k.today],['% M/C Stop (เป้า < 5%)',k.dt==null?'—':k.dt+'%'],['MTTR hr (เป้า < 8)',k.mttr],['MTBF hr (เป้า > 300)',k.mtbf==null?'—':k.mtbf],['จำนวนครั้งเสีย',k.n],['ชั่วโมงเสียรวม',k.dtHr]])
+   +(dark?'':'<h2>แนวโน้ม 60 วัน</h2>'+cv('c-trend'))
+   +'<h2>รายเดือน ('+((D.sc&&D.sc.year)||'')+')</h2>'+tbl(['เดือน','จำนวนครั้ง','%DT','MTTR','MTBF'],D.mon.map(x=>[MN[x.m-1],x.n,x.dt==null?'—':x.dt+'%',x.mttr,x.mtbf==null?'—':x.mtbf]))
+   +'<h2>Top 10 เครื่องที่เสียบ่อย</h2>'+tbl(['เครื่อง','จำนวนครั้ง'],Object.entries(D.top))
+   +'<h2>อาการ (Root Cause) ที่พบบ่อย</h2>'+tbl(['อาการ','จำนวน'],Object.entries(D.sym))
+   +'<h2>ตำแหน่ง</h2>'+tbl(['ตำแหน่ง','จำนวน'],Object.entries(D.loc))
+   +(dark?'<div class="box" style="margin-top:8px">* ปิดโหมดกลางคืนก่อนส่งออก เพื่อให้มีกราฟในรายงาน</div>':'');
+  if(!printDoc(w,'Dashboard สรุปงานซ่อม',body))popBlocked();
+}
 const CATMAP={MECHANICAL:'ME',ELECTRICAL:'EL',UTILITY:'UT',PM:'PM'};
 const pn=x=>parseFloat(String(x).replace(/[,%]/g,''))||0;
 let remoteOn=false,doneTotal=0,doneOff=0,doneQ='',doneLoading=false,doneLoaded=false,doneSeq=300000;
@@ -238,6 +321,7 @@ async function loadRemote(){
       pmItems=pmItems.filter(x=>!done.has(x.code+'|'+x.plan));
       pmHist.filter(x=>x.src==='App').forEach(x=>{const nx=add6(x.end);if(!pmItems.some(y=>y.code===x.code&&y.plan>=nx)&&!done.has(x.code+'|'+nx))pmItems.push({id:'n'+x.code+nx,code:x.code,name:x.name,loc:x.loc,lv:x.lv,plan:nx})});
       if(view==='pm')renderPM()}catch(e){console.warn('pmlog',e)}
+    if(sum&&sum.kpi){D.kpi=sum.kpi}
     if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top}
     if(view==='kan')renderKan();if(view==='dash')renderDash();
     const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)';
@@ -271,7 +355,7 @@ function go(v){
   if(v==='rep')setNow();
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.dock-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(v==='dash')renderDash();
+  if(v==='dash'){buildDF();renderDash()}
   if(v==='kan')renderKan();
   if(v==='pm')renderPM();
   if(v==='ut')initUt();
@@ -291,10 +375,10 @@ function kc(n,c,l){return `<div class="text-center"><div class="text-[11px] opac
 function box(t,v,c,s){return `<div class="rounded-xl border border-rose-200 dark:border-rose-900 bg-white/70 dark:bg-slate-900/60 p-3 text-center flex-1 flex flex-col justify-center"><div class="text-xs font-semibold ${c}">${t}</div><div class="text-3xl font-bold ${c}">${v.toLocaleString()}</div><div class="grid grid-cols-3 gap-1 mt-2">${['ME','EE','UT'].map(k=>`<div><div class="text-[11px] opacity-70">${k}</div><div class="text-sm font-bold">${(s[k]||0).toLocaleString()}</div></div>`).join('')}</div></div>`}
 function drawChart(){
   const k=D.kpi,m=D.mon.filter(x=>x.n);
-  const G=[['COMPLETED',k.comp.toLocaleString(),'from-pink-500 to-fuchsia-600','ME '+(k.cc.ME||0)+' · EE '+(k.cc.EE||0)],['REPAIRING',k.rep,'from-violet-500 to-indigo-600','ME '+(k.rc.ME||0)+' · EE '+(k.rc.EE||0)],['TODAY’S JOBS',k.today,'from-sky-400 to-blue-500','งานที่เปิดวันนี้'],['% M/C STOP',k.dt+'%','from-amber-400 to-orange-500','เป้าหมาย < 5%']];
+  const G=[['COMPLETED',k.comp.toLocaleString(),'from-pink-500 to-fuchsia-600','ME '+(k.cc.ME||0)+' · EE '+(k.cc.EE||0)],['REPAIRING',k.rep,'from-violet-500 to-indigo-600','ME '+(k.rc.ME||0)+' · EE '+(k.rc.EE||0)],['TODAY’S JOBS',k.today,'from-sky-400 to-blue-500','งานที่เปิดวันนี้'],['% M/C STOP',(k.dt==null?'—':k.dt+'%'),'from-amber-400 to-orange-500','เป้าหมาย < 5%']];
   const mx=Math.max(...m.map(x=>x.n));
   $('gc').innerHTML=G.map(g=>`<div class="rounded-2xl bg-gradient-to-br ${g[2]} text-white p-4 shadow-lg flex justify-between items-end"><div><div class="text-xs opacity-90">${g[0]}</div><div class="text-3xl font-bold mt-1">${g[1]}</div><div class="text-[11px] opacity-80 mt-1">${g[3]}</div></div><div class="flex items-end gap-0.5 h-12">${m.map(x=>`<i class="w-1 rounded bg-white/70" style="height:${Math.max(8,x.n/mx*100)}%"></i>`).join('')}</div></div>`).join('');
-  $('prod').innerHTML=`<div class="flex items-center justify-between mb-4"><div class="text-2xl font-light text-slate-500 dark:text-slate-300">PROD STOP</div><div class="flex gap-2">${kc(k.dt+'%',k.dt<5?'text-emerald-500':'text-rose-500','% M/C Stop (&lt;5%)')}${kc(k.mttr,k.mttr<8?'text-emerald-500':'text-rose-500','MTTR hr (&lt;8)')}${kc(k.mtbf,k.mtbf>300?'text-emerald-500':'text-rose-500','MTBF hr (&gt;300)')}</div></div><div class="flex gap-2 flex-1">${box('COMPLETED',k.comp,'text-emerald-600',k.cc)}${box('REPAIRING',k.rep,'text-indigo-600',k.rc)}${box('TODAY’S',k.today,'text-rose-600',k.tc)}</div>`;
+  $('prod').innerHTML=`<div class="flex items-center justify-between mb-4"><div class="text-2xl font-light text-slate-500 dark:text-slate-300">PROD STOP</div><div class="flex gap-2">${kc(k.dt==null?'—':k.dt+'%',k.dt==null?'text-slate-400':k.dt<5?'text-emerald-500':'text-rose-500','% M/C Stop (&lt;5%)')}${kc(k.mttr,k.mttr<8?'text-emerald-500':'text-rose-500','MTTR hr (&lt;8)')}${kc(k.mtbf==null?'—':k.mtbf.toLocaleString(),k.mtbf==null?'text-slate-400':k.mtbf>300?'text-emerald-500':'text-rose-500','MTBF hr (&gt;300)')}</div></div><div class="flex gap-2 flex-1">${box('COMPLETED',k.comp,'text-emerald-600',k.cc)}${box('REPAIRING',k.rep,'text-indigo-600',k.rc)}${box('TODAY’S',k.today,'text-rose-600',k.tc)}</div>`;
   const tr=D.trend;
   mkc('c-trend',{type:'line',data:{labels:tr.map(x=>x[0]),datasets:[{label:'COMPLETE',data:tr.map(x=>x[1]),borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,.18)',fill:true,pointRadius:0,tension:.3},{label:'MACHINE STOP',data:tr.map(x=>x[2]),borderColor:'#8b5cf6',pointRadius:0},{label:'REPAIRING',data:tr.map(x=>x[3]),borderColor:'#f59e0b',pointRadius:0}]},options:base({plugins:{legend:{display:true,position:'top',labels:{boxWidth:10,font:{size:10}}}},scales:sc()})});
   const lb=m.map(x=>x.m);
@@ -348,7 +432,7 @@ function showDetail(t){
   if(!t)return;
   const r=(l,v,c)=>`<div class="flex justify-between gap-4 py-2 border-b border-slate-200/60 dark:border-slate-700/60 text-sm"><span class="text-slate-500 shrink-0">${l}</span><span class="font-medium text-right ${c||''}">${v}</span></div>`;
   const stop=t.stop&&t.stop!=='—'?`<span class="${t.stop==='หยุด'?'text-pink-500':'text-emerald-500'}">${t.stop==='หยุด'?'🔴 ':'🟢 '}${esc(t.stop)}</span>`:'—';
-  Swal.fire({...sw(),width:520,showConfirmButton:true,confirmButtonText:'ปิด',title:'รายละเอียดงาน',
+  Swal.fire({...sw(),width:520,showConfirmButton:true,confirmButtonText:'ปิด',showDenyButton:true,denyButtonText:'📄 ส่งออก PDF',denyButtonColor:'#8b5cf6',preDeny:()=>{exportOne(t);return false},title:'รายละเอียดงาน',
     html:`<div class="text-left">${r('หมายเลขเครื่องจักร',esc(t.motor))}${r('ไลน์ผลิต (Line)',esc(t.line||'—'))}${r('เครื่องจักรหยุดหรือไม่',stop)}${r('ผู้แจ้งซ่อม',esc(t.reporter||'—'))}${r('แผนกผู้แจ้ง (Section)',esc(t.section||'—'))}${r('พื้นที่ / อาคาร',esc(t.loc||'—'))}${r('หมวดหมู่',KL[t.cat]||(t.kind==='pm'?'PM':'แจ้งซ่อม'))}${r('เวลาแจ้ง',esc(t.date))}${r('สถานะ',SL[t.status])}<div class="pt-3 text-sm"><div class="text-slate-500 mb-1">ปัญหา / อาการ</div><div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-3 whitespace-pre-wrap">${esc(t.title)}</div></div>${ex(t,r)}</div>`});
 }
 
@@ -507,7 +591,7 @@ function pmTable(list){
       <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold">${esc(x.code)}</div><div class="text-xs text-slate-500 break-words">${esc(x.name)}</div></div>${c}</div>
       <div class="text-sm text-slate-500">${esc(x.loc)} · Level ${esc(x.lv)}</div>
       <div class="text-sm">วันที่ PM: <b>${esc(x.plan)}</b></div>
-      <button data-id="${x.id}" class="pmdone mt-1 w-full rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white text-sm py-1.5 hover:opacity-90 transition">เสร็จสิ้น</button></div>`}).join('')}</div>`;
+      <div class="flex gap-2 mt-1"><button data-id="${x.id}" class="pmdone flex-1 rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white text-sm py-1.5 hover:opacity-90 transition">เสร็จสิ้น</button><button data-id="${x.id}" class="pm1 rounded-lg border border-purple-400 text-purple-600 dark:text-purple-300 text-sm px-3" title="ส่งออก PDF รายการนี้">📄</button></div></div>`}).join('')}</div>`;
 }
 function pmHistTable(list){
   if(!list.length)return '<div class="text-center text-slate-500 py-12 text-sm">ยังไม่มีประวัติ</div>';
@@ -516,7 +600,7 @@ function pmHistTable(list){
     <div class="text-sm text-slate-500">${esc(x.loc)}</div>
     ${x.src==='Excel'?'':`<div class="text-xs text-slate-500">เริ่ม ${esc(x.start)} → เสร็จ ${esc(x.end)}</div>`}
     <div class="grid grid-cols-3 gap-1 text-center text-sm"><div><div class="text-[11px] opacity-70">I (A)</div><b>${x.i??'—'}</b></div><div><div class="text-[11px] opacity-70">V (V)</div><b>${x.v??'—'}</b></div><div><div class="text-[11px] opacity-70">T (°C)</div><b>${x.t??'—'}</b></div></div>
-    <div class="flex items-center justify-between text-xs text-slate-500"><span>${x.src==='Excel'?'ไฟล์ Excel':esc(x.by)}</span>${x.imgs.length?`<button class="pmimg underline text-purple-500" data-k="${pmHist.indexOf(x)}">📷 ${x.imgs.length}</button>`:''}</div></div>`).join('')}</div>`;
+    <div class="flex items-center justify-between text-xs text-slate-500"><span>${x.src==='Excel'?'ไฟล์ Excel':esc(x.by)}</span><button class="pm1h rounded-lg border border-purple-400 text-purple-600 dark:text-purple-300 px-2 py-0.5" data-k="${pmHist.indexOf(x)}" title="ส่งออก PDF รายการนี้">📄 PDF</button>${x.imgs.length?`<button class="pmimg underline text-purple-500" data-k="${pmHist.indexOf(x)}">📷 ${x.imgs.length}</button>`:''}</div></div>`).join('')}</div>`;
 }
 function renderPM(){
   const up=pmUp(),lt=pmLate(),T=[['cycle','🔁 รอบ PM ทุก 6 เดือน',up.length],['late','⏰ งานล่าช้า',lt.length],['hist','📋 ประวัติการบันทึก',pmHist.length]];
@@ -526,6 +610,8 @@ function renderPM(){
   const body=$('pm-body');
   body.innerHTML=pmTab==='hist'?pmHistTable(pmFilter(pmHist).slice().sort((a,b)=>String(b.end).localeCompare(String(a.end)))):pmTable(pmFilter(pmTab==='cycle'?up:lt));
   body.querySelectorAll('.pmdone').forEach(b=>b.onclick=()=>pmDone(b.dataset.id));
+  body.querySelectorAll('.pm1').forEach(b=>b.onclick=()=>exportPM1(pmItems.find(x=>x.id===b.dataset.id)));
+  body.querySelectorAll('.pm1h').forEach(b=>b.onclick=()=>exportPM1(pmHist[b.dataset.k]));
   body.querySelectorAll('.pmimg').forEach(b=>b.onclick=()=>{const x=pmHist[b.dataset.k];Swal.fire({...sw(),width:640,title:esc(x.code)+' · ภาพประกอบ',html:'<div class="grid grid-cols-3 gap-2">'+x.imgs.map(s=>`<a href="${esc(imgLink(s))}" target="_blank"><img src="${esc(imgSrc(s))}" class="w-full h-28 object-cover rounded-lg"></a>`).join('')+'</div>',confirmButtonText:'ปิด'})});
 }
 $('pm-q').oninput=e=>{pmQ=e.target.value.trim();renderPM()};
@@ -588,7 +674,7 @@ $('f-water').onsubmit=async e=>{e.preventDefault();
     await api('utility',{kind:'water',who,date,loc,meter:+m});return 'บันทึกค่าน้ำ '+loc+' วันที่ '+date+' แล้ว'},'');
   if(ok){$('uw-m').value='';$('uw-loc').value=''}};
 
-fillZones();setNow(true);applyTheme();renderDash();loadRemote();
+fillZones();setNow(true);applyTheme();buildDF();renderDash();loadRemote();
 </script>
 </body>
 </html>
