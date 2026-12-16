@@ -290,9 +290,9 @@ function exportDash(){
 }
 const CATMAP={MECHANICAL:'ME',ELECTRICAL:'EL',UTILITY:'UT',PM:'PM'};
 const pn=x=>parseFloat(String(x).replace(/[,%]/g,''))||0;
-let remoteOn=false,doneTotal=0,doneOff=0,doneQ='',doneLoading=false,doneLoaded=false,doneSeq=300000;
+let remoteOn=false,doneTotal=0,doneFound=0,doneOff=0,doneQ='',doneLoading=false,doneLoaded=false,doneSeq=300000;
 function rowToTask(v,id){const st=v[2]==='COMPLETE'?'done':v[2]==='REPAIRING'?'doing':'todo';
-  const o={id,kind:'repair',status:st,zone:v[5],motor:v[6],title:v[7],wo:v[0],cat:CATMAP[v[8]]||'ME',loc:v[5],line:v[11]||'—',stop:v[10],reporter:v[3]||'ไม่ระบุ',section:v[4],date:v[1],urgent:v[2]==='MACHINE STOP',eff:v[9],stat:v[2]};
+  const o={id,kind:'repair',status:st,zone:v[5],motor:v[6],title:v[7],wo:v[0],row:v[26],cat:CATMAP[v[8]]||'ME',loc:v[5],line:v[11]||'—',stop:v[10],reporter:v[3]||'ไม่ระบุ',section:v[4],date:v[1],urgent:v[2]==='MACHINE STOP',eff:v[9],stat:v[2]};
   if(st!=='done')o.rimgs=splitImgs(v[25]);
   if(v[13]||v[15])o.plan={owner:v[13],sec:secOf(v[13]),eta:v[14],how:v[15]};
   if(st==='done'){o.finish=v[21]||'';o.hrs=v[22];o.done=(v[21]||v[1]).slice(0,10);if(v[16]||v[18])o.fix={tech:v[16],sec:v[17]||secOf(v[16]),how:v[18],end:v[21],causes:v[19]?[{c:v[19],d:''}]:[],imgs:splitImgs(v[25])}}
@@ -304,7 +304,7 @@ async function loadDone(reset){
   try{
     const r=await fetch(API_URL+'?action=done&offset='+doneOff+'&limit=50&'+kfQuery());const j=await r.json();if(!j.ok)throw new Error(j.error);
     j.data.rows.forEach(o=>{const t=rowToTask(Object.values(o),doneSeq++);t.fromSheet=true;tasks.push(t)});
-    doneOff+=j.data.rows.length;doneTotal=j.data.total;
+    doneOff+=j.data.rows.length;doneTotal=j.data.total;doneFound=j.data.found||j.data.total;
   }catch(e){Swal.fire({...sw(),icon:'error',title:'โหลดงานที่เสร็จแล้วไม่สำเร็จ',text:e.message||'ลองใหม่อีกครั้ง',confirmButtonText:'ตกลง'})}
   doneLoading=false;renderKan();
 }
@@ -427,7 +427,7 @@ $('f-rep').onsubmit=async e=>{
     const tv=$('p-time').value;
     if(!tv)throw new Error('กรุณาระบุเวลาที่แจ้งซ่อม');
     if(new Date(tv)>new Date(Date.now()+300000))throw new Error('เวลาที่แจ้งซ่อมต้องไม่เกินเวลาปัจจุบัน');
-    const mi=D.mc[m]||[];const res=await api('newRepair',{images:repImgs,data:{ts:tv.replace('T',' '),reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,machine:m,issue:n,stop,status:'MACHINE STOP'}});tasks.push({id:nid++,kind:'repair',status:'todo',zone:'',motor:m,title:n,wo:res.wo,cat:'',loc:'—',line:mi[0]||'—',stop,reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,date:tv.replace('T',' '),urgent:stop==='หยุด',rimgs:repImgs.slice()});
+    const mi=D.mc[m]||[];const res=await api('newRepair',{images:repImgs,data:{ts:tv.replace('T',' '),reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,machine:m,issue:n,stop,status:'MACHINE STOP'}});tasks.push({id:nid++,kind:'repair',status:'todo',zone:'',motor:m,title:n,wo:res.wo,row:res.row,cat:'',loc:'—',line:mi[0]||'—',stop,reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,date:tv.replace('T',' '),urgent:stop==='หยุด',rimgs:repImgs.slice()});
   },'ส่งรายการเข้าคิว “รอดำเนินการ” แล้ว',true);
   if(ok){e.target.reset();repImgs=[];$('p-imgp').innerHTML='';tTouched=false;setNow(true);ktab='todo';go('kan')}
 };
@@ -467,7 +467,7 @@ async function planModal(t){
       if(!hw)return Swal.showValidationMessage('กรุณาระบุแนวทางดำเนินการ');
       return{owner:w,sec:secOf(w),eta:e.replace('T',' '),how:hw}}});
   if(!r.isConfirmed)return false;
-  return save(async()=>{if(t.wo&&/^MT/.test(t.wo))await api('updateRepair',{wo:t.wo,machine:t.motor,data:{status:'REPAIRING',planOwner:r.value.owner,planEta:r.value.eta,planHow:r.value.how}});t.status='doing';t.plan=r.value},'ย้ายไปแท็บ “กำลังดำเนินการ” แล้ว');
+  return save(async()=>{if(remoteOn)await api('updateRepair',{row:t.row,ts:t.date,machine:t.motor,data:{status:'REPAIRING',planOwner:r.value.owner,planEta:r.value.eta,planHow:r.value.how}});t.status='doing';t.plan=r.value},'ย้ายไปแท็บ “กำลังดำเนินการ” แล้ว');
 }
 async function finishModal(t){
   const sel=new Map();let reads=[];
@@ -490,7 +490,7 @@ async function finishModal(t){
         if(!v.d.trim())return Swal.showValidationMessage('กรุณาระบุว่าทำอะไรใน Root Cause: '+c)}
       return{tech:w,sec:secOf(w),how:hw,causes:[...sel].map(([c,v])=>({c:c==='อื่นๆ'?'อื่นๆ: '+v.o.trim():c,d:v.d.trim()})),imgs:(await Promise.all(reads)).filter(Boolean)}}});
   if(!r.isConfirmed)return false;
-  return save(async()=>{const end=nowLocal().replace('T',' '),v=r.value;if(t.wo&&/^MT/.test(t.wo)){await api('updateRepair',{wo:t.wo,machine:t.motor,images:v.imgs,data:{status:'COMPLETE',tech:v.tech,fixHow:v.how,rootCause:v.causes.map(c=>c.c).join(', '),finish:end}});for(const c of v.causes)await api('rootCause',{row:[t.wo,c.c,c.d,v.tech,end,t.motor]})}t.status='done';t.done=end.slice(0,10);t.finish=end;t.fix={...v,end}},'ย้ายไปแท็บ “เสร็จสิ้น” แล้ว');
+  return save(async()=>{const end=nowLocal().replace('T',' '),v=r.value;if(remoteOn){await api('updateRepair',{row:t.row,ts:t.date,machine:t.motor,images:v.imgs,data:{status:'COMPLETE',tech:v.tech,fixHow:v.how,rootCause:v.causes.map(c=>c.c).join(', '),finish:end}});for(const c of v.causes)await api('rootCause',{row:[t.wo,c.c,c.d,v.tech,end,t.motor]})}t.status='done';t.done=end.slice(0,10);t.finish=end;t.fix={...v,end}},'ย้ายไปแท็บ “เสร็จสิ้น” แล้ว');
 }
 
 const KF={mc:'',line:'',eff:'',from:'',to:'',q:''};
@@ -568,7 +568,7 @@ function renderKan(){
       ${(t.status==='todo'||t.status==='doing'||act)?`<div class="sm:w-60 shrink-0 px-3 pb-3 sm:p-3 sm:pl-0 flex items-center">${actBtn(t,act).replace('mt-3','mt-0 w-full')}</div>`:''}
     </div>`}).join(''):'<div class="text-center text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12">ไม่มีรายการ</div>';
   let ctl=$('k-ctl');if(!ctl){ctl=document.createElement('div');ctl.id='k-ctl';$('k-list').before(ctl);buildKF(ctl)}
-  $('k-cnt').textContent=(ktab==='done'&&remoteOn)?(doneLoading?'กำลังโหลด…':'แสดง '+tasks.filter(x=>x.status==='done').length.toLocaleString()+' จาก '+doneTotal.toLocaleString()+' รายการ'):'พบ '+list.length.toLocaleString()+' รายการ';
+  $('k-cnt').textContent=(ktab==='done'&&remoteOn)?(doneLoading?'กำลังโหลด…':'แสดง '+tasks.filter(x=>x.status==='done').length.toLocaleString()+' จาก '+doneTotal.toLocaleString()+' รายการ'+(doneFound>doneTotal?' (ล่าสุด 300 จากทั้งหมด '+doneFound.toLocaleString()+' · ใช้ตัวกรองเพื่อดูรายการเก่า)':'')):'พบ '+list.length.toLocaleString()+' รายการ';
   if(ktab==='done'&&remoteOn&&!doneLoaded&&!doneLoading){doneLoaded=true;loadDone(true)}
   let more=$('k-more');if(!more){more=document.createElement('div');more.id='k-more';$('k-list').after(more)}
   more.innerHTML=(ktab==='done'&&remoteOn&&!doneLoading&&doneOff<doneTotal)?`<button id="k-mb" class="mt-3 w-full rounded-xl border border-purple-500 text-purple-600 dark:text-purple-300 py-2 text-sm hover:bg-purple-500 hover:text-white transition">โหลดเพิ่ม (อีก ${(doneTotal-doneOff).toLocaleString()} รายการ)</button>`:'';
