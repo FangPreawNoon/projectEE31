@@ -312,7 +312,8 @@ async function loadRemote(){
   if(!doneLoaded&&!doneLoading){doneLoaded=true;loadDone(true)}   // โหลดแท็บเสร็จสิ้นพร้อมกัน ไม่รอทีหลัง
   try{
     const sf=n=>apiGet(n).catch(e=>{console.warn(n,e);return null});
-    let [rows,dash,sum]=await Promise.all([sf('tasks'),sf('dashboard'),sf('summary')]);
+    const pSum=sf('summary');   // สรุปกราฟช้ากว่า ไม่รอ ให้แสดงรายการก่อน
+    let [rows,dash]=await Promise.all([sf('tasks'),sf('dashboard')]);
     if(!rows)rows=await apiGet('repairs');
     if(!dash)throw new Error('dashboard');
     const t=rows.map(o=>Object.values(o)).filter(v=>v[0]).map((v,i)=>rowToTask(v,i+1));
@@ -327,10 +328,14 @@ async function loadRemote(){
       pmItems=pmItems.filter(x=>!done.has(x.code+'|'+x.plan));
       pmHist.filter(x=>x.src==='App').forEach(x=>{const nx=add6(x.end);if(!pmItems.some(y=>y.code===x.code&&y.plan>=nx)&&!done.has(x.code+'|'+nx))pmItems.push({id:'n'+x.code+nx,code:x.code,name:x.name,loc:x.loc,lv:x.lv,plan:nx})});
       if(view==='pm')renderPM()}catch(e){console.warn('pmlog',e)}
-    if(sum&&sum.kpi){D.kpi=sum.kpi}
-    if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top}
     if(view==='kan')renderKan();if(view==='dash')renderDash();
-    const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)';
+    const bb=$('sync');if(bb)bb.textContent='◐ เชื่อมต่อชีตแล้ว · กำลังโหลดกราฟ…';
+    booting=false;if(view==='kan')renderKan();
+    pSum.then(sum=>{
+      if(sum&&sum.kpi){D.kpi=sum.kpi}
+      if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top}
+      if(view==='dash')renderDash();
+      const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)'});
   }catch(e){const b=$('sync');if(b)b.textContent='○ ใช้ข้อมูลตัวอย่าง (เชื่อมต่อชีตไม่ได้)';console.warn(e)}finally{booting=false;if(view==='kan')renderKan()}
 }
 async function save(fn,okText,noKey){
