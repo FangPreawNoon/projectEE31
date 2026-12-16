@@ -290,7 +290,7 @@ function exportDash(){
 }
 const CATMAP={MECHANICAL:'ME',ELECTRICAL:'EL',UTILITY:'UT',PM:'PM'};
 const pn=x=>parseFloat(String(x).replace(/[,%]/g,''))||0;
-let remoteOn=false,doneTotal=0,doneFound=0,doneOff=0,doneQ='',doneLoading=false,doneLoaded=false,doneSeq=300000;
+let booting=true,remoteOn=false,doneTotal=0,doneFound=0,doneOff=0,doneQ='',doneLoading=false,doneLoaded=false,doneSeq=300000;
 function rowToTask(v,id){const st=v[2]==='COMPLETE'?'done':v[2]==='REPAIRING'?'doing':'todo';
   const o={id,kind:'repair',status:st,zone:v[5],motor:v[6],title:v[7],wo:v[0],row:v[26],cat:CATMAP[v[8]]||'ME',loc:v[5],line:v[11]||'—',stop:v[10],reporter:v[3]||'ไม่ระบุ',section:v[4],date:v[1],urgent:v[2]==='MACHINE STOP',eff:v[9],stat:v[2]};
   if(st!=='done')o.rimgs=splitImgs(v[25]);
@@ -309,6 +309,7 @@ async function loadDone(reset){
   doneLoading=false;renderKan();
 }
 async function loadRemote(){
+  if(!doneLoaded&&!doneLoading){doneLoaded=true;loadDone(true)}   // โหลดแท็บเสร็จสิ้นพร้อมกัน ไม่รอทีหลัง
   try{
     const sf=n=>apiGet(n).catch(e=>{console.warn(n,e);return null});
     let [rows,dash,sum]=await Promise.all([sf('tasks'),sf('dashboard'),sf('summary')]);
@@ -330,7 +331,7 @@ async function loadRemote(){
     if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top}
     if(view==='kan')renderKan();if(view==='dash')renderDash();
     const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)';
-  }catch(e){const b=$('sync');if(b)b.textContent='○ ใช้ข้อมูลตัวอย่าง (เชื่อมต่อชีตไม่ได้)';console.warn(e)}
+  }catch(e){const b=$('sync');if(b)b.textContent='○ ใช้ข้อมูลตัวอย่าง (เชื่อมต่อชีตไม่ได้)';console.warn(e)}finally{booting=false;if(view==='kan')renderKan()}
 }
 async function save(fn,okText,noKey){
   if(!noKey&&!(await ensureKey()))return false;
@@ -544,13 +545,13 @@ async function exportRepairs(){
 }
 function renderKan(){
   $('ktabs').innerHTML=KT.map(t=>{
-    const n=(t.id==='done'&&remoteOn&&doneLoaded)?Math.max(doneTotal,tasks.filter(x=>x.status==='done').length):tasks.filter(x=>x.status===t.id).length;
+    const n=booting?'…':(t.id==='done'&&remoteOn&&doneLoaded)?Math.max(doneTotal,tasks.filter(x=>x.status==='done').length):tasks.filter(x=>x.status===t.id).length;
     return `<button data-k="${t.id}" class="ktab ${t.id===ktab?'on':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'} w-full text-left rounded-xl p-2.5 sm:p-3 transition shadow-sm"><div class="flex items-center justify-between gap-1"><span class="text-xs sm:text-sm font-semibold leading-tight">${t.ic} ${t.label}</span><span class="text-xs rounded-full px-2 py-0.5 ${t.id===ktab?'bg-white/25':'bg-slate-100 dark:bg-slate-800'}">${n}</span></div><div class="hidden sm:block text-xs mt-1 opacity-70">${t.sub}</div></button>`;
   }).join('');
   document.querySelectorAll('.ktab').forEach(b=>b.onclick=()=>{ktab=b.dataset.k;renderKan()});
   const cur=KT.find(t=>t.id===ktab);
   $('k-title').textContent=`${cur.label} · ${cur.sub}`;
-  const list=tasks.filter(t=>t.status===ktab&&matchF(t)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const list=booting?[]:tasks.filter(t=>t.status===ktab&&matchF(t)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const act={todo:['เริ่มดำเนินการ','doing'],doing:['เสร็จสิ้นงาน','done'],late:['เริ่มทำ PM','doing']}[ktab];
   const dparts=v=>{const m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})[ T]?(\d{2}:\d{2})?/);return m?{d:(+m[3])+' '+MN[+m[2]-1],y:m[1],t:m[4]||''}:{d:esc(v||'—'),y:'',t:''}};
   $('k-list').innerHTML=list.length?list.map(t=>{const dp=dparts(t.date);return `
@@ -570,7 +571,7 @@ function renderKan(){
         ${t.status==='done'?(()=>{const f=dparts(t.finish||t.done);return `<div class="text-sm text-emerald-600 dark:text-emerald-400 mt-1">✅ ซ่อมเสร็จ ${f.d} ${f.y}${f.t?' · '+f.t+' น.':''}${t.hrs?' · ใช้เวลา '+esc(t.hrs)+' ชม.':''}</div>`})():''}
       </div>
       ${(t.status==='todo'||t.status==='doing'||act)?`<div class="sm:w-60 shrink-0 px-3 pb-3 sm:p-3 sm:pl-0 flex items-center">${actBtn(t,act).replace('mt-3','mt-0 w-full')}</div>`:''}
-    </div>`}).join(''):'<div class="text-center text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12">ไม่มีรายการ</div>';
+    </div>`}).join(''):'<div class="text-center text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12">'+(booting?'กำลังโหลดข้อมูลจากชีต…':'ไม่มีรายการ')+'</div>';
   let ctl=$('k-ctl');if(!ctl){ctl=document.createElement('div');ctl.id='k-ctl';$('k-list').before(ctl);buildKF(ctl)}
   $('k-cnt').textContent=(ktab==='done'&&remoteOn)?(doneLoading?'กำลังโหลด…':'แสดง '+tasks.filter(x=>x.status==='done').length.toLocaleString()+' จาก '+doneTotal.toLocaleString()+' รายการ'+(doneFound>doneTotal?' (ล่าสุด 300 จากทั้งหมด '+doneFound.toLocaleString()+' · ใช้ตัวกรองเพื่อดูรายการเก่า)':'')):'พบ '+list.length.toLocaleString()+' รายการ';
   if(ktab==='done'&&remoteOn&&!doneLoaded&&!doneLoading){doneLoaded=true;loadDone(true)}
