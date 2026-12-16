@@ -163,7 +163,10 @@ const CATMAP={MECHANICAL:'ME',ELECTRICAL:'EL',UTILITY:'UT',PM:'PM'};
 const pn=x=>parseFloat(String(x).replace(/[,%]/g,''))||0;
 async function loadRemote(){
   try{
-    const [rows,dash,sum]=await Promise.all([apiGet('tasks'),apiGet('dashboard'),apiGet('summary')]);
+    const sf=n=>apiGet(n).catch(e=>{console.warn(n,e);return null});
+    let [rows,dash,sum]=await Promise.all([sf('tasks'),sf('dashboard'),sf('summary')]);
+    if(!rows)rows=await apiGet('repairs');
+    if(!dash)throw new Error('dashboard');
     const list=rows.map(o=>Object.values(o)).filter(v=>v[0]);
     const t=list.map((v,i)=>{const st=v[2]==='COMPLETE'?'done':v[2]==='REPAIRING'?'doing':'todo';
       const o={id:i+1,kind:'repair',status:st,zone:v[5],motor:v[6],title:v[7],wo:v[0],cat:CATMAP[v[8]]||'ME',loc:v[5],line:v[11]||'—',stop:v[10],reporter:v[3]||'ไม่ระบุ',section:v[4],date:v[1],urgent:v[2]==='MACHINE STOP'};
@@ -175,7 +178,7 @@ async function loadRemote(){
     Object.assign(D.kpi,{comp:g(2,1),rep:g(3,1),today:g(4,1),cc:{ME:g(2,2),EE:g(2,3),UT:g(2,4)},rc:{ME:g(3,2),EE:g(3,3)},tc:{ME:g(4,2),EE:g(4,3),UT:g(4,4)},dt:g(7,1),mttr:g(8,1),mtbf:g(9,1)});
     if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top}
     if(view==='kan')renderKan();if(view==='dash')renderDash();
-    const b=$('sync');if(b)b.textContent='● เชื่อมต่อ Google Sheet แล้ว';
+    const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)';
   }catch(e){const b=$('sync');if(b)b.textContent='○ ใช้ข้อมูลตัวอย่าง (เชื่อมต่อชีตไม่ได้)';console.warn(e)}
 }
 async function save(fn,okText){
