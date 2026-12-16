@@ -472,7 +472,7 @@ async function planModal(t){
 async function finishModal(t){
   const sel=new Map();let reads=[];
   const r=await Swal.fire({...sw(),width:640,title:'บันทึกการแก้ไข',showCancelButton:true,confirmButtonText:'บันทึก',cancelButtonText:'ยกเลิก',
-    html:`<div class="text-left text-sm">${head(t)}${t.plan?`<div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-2.5 text-xs mb-3"><b>แผนที่วางไว้:</b> ${esc(t.plan.owner)} · คาดเสร็จ ${esc(t.plan.eta)}<br>${esc(t.plan.how)}</div>`:''}${LB('ช่างผู้รับผิดชอบ (ชื่อและแผนกจากชีต SETUP)')}<select id="fx-w" class="inp mb-3"><option value="">-- เลือกช่าง --</option>${techOpts(t.plan?t.plan.owner:'')}</select>${LB('CATEGORY ROOT CAUSE / ประเภทของปัญหา (เลือกได้หลายรายการ ทีละอัน)')}<select id="fx-rc" class="inp mb-2"><option value="">-- เลือก Root Cause --</option>${RC.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><div id="fx-d" class="space-y-2 mb-3"></div>${LB('แก้ปัญหาอย่างไร')}<textarea id="fx-h" rows="3" class="inp mb-3" placeholder="อธิบายวิธีแก้ไขปัญหา…"></textarea>${LB('ภาพประกอบ (ไม่บังคับ, สูงสุด 10 รูป)')}<input id="fx-f" type="file" accept="image/*" multiple class="inp"><div id="fx-p" class="flex flex-wrap gap-2 mt-2"></div></div>`,
+    html:`<div class="text-left text-sm">${head(t)}${t.plan?`<div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-2.5 text-xs mb-3"><b>แผนที่วางไว้:</b> ${esc(t.plan.owner)} · คาดเสร็จ ${esc(t.plan.eta)}<br>${esc(t.plan.how)}</div>`:''}${LB('วันที่และเวลาที่ซ่อมเสร็จ')}<input id="fx-t" type="datetime-local" class="inp mb-3" value="${nowLocal()}">${LB('ช่างผู้รับผิดชอบ (ชื่อและแผนกจากชีต SETUP)')}<select id="fx-w" class="inp mb-3"><option value="">-- เลือกช่าง --</option>${techOpts(t.plan?t.plan.owner:'')}</select>${LB('CATEGORY ROOT CAUSE / ประเภทของปัญหา (เลือกได้หลายรายการ ทีละอัน)')}<select id="fx-rc" class="inp mb-2"><option value="">-- เลือก Root Cause --</option>${RC.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><div id="fx-d" class="space-y-2 mb-3"></div>${LB('แก้ปัญหาอย่างไร')}<textarea id="fx-h" rows="3" class="inp mb-3" placeholder="อธิบายวิธีแก้ไขปัญหา…"></textarea>${LB('ภาพประกอบ (ไม่บังคับ, สูงสุด 10 รูป)')}<input id="fx-f" type="file" accept="image/*" multiple class="inp"><div id="fx-p" class="flex flex-wrap gap-2 mt-2"></div></div>`,
     didOpen:()=>{
       const draw=()=>{$('fx-d').innerHTML=[...sel].map(([c,v])=>`<div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-2.5"><div class="flex justify-between items-center mb-1"><span class="text-xs font-semibold text-purple-500">${esc(c)}</span><button type="button" data-x="${esc(c)}" class="rx text-slate-400 hover:text-pink-500 text-sm leading-none" title="เอาออก">✕</button></div>${c==='อื่นๆ'?`<input data-o class="inp mb-1.5" placeholder="ระบุประเภทของปัญหา" value="${esc(v.o)}">`:''}<textarea data-k="${esc(c)}" rows="2" class="inp" placeholder="ช่างทำอะไรกับ ${esc(c)} (ปัญหาจริงที่พบ / สิ่งที่แก้ไข)">${esc(v.d)}</textarea></div>`).join('');
         document.querySelectorAll('#fx-d textarea').forEach(el=>el.oninput=()=>{sel.get(el.dataset.k).d=el.value});
@@ -482,15 +482,19 @@ async function finishModal(t){
       $('fx-rc').onchange=ev=>{const c=ev.target.value;if(c&&!sel.has(c))sel.set(c,{d:'',o:''});ev.target.value='';draw()};
       $('fx-f').onchange=ev=>{const fs=[...ev.target.files].slice(0,10);$('fx-p').innerHTML='';reads=fs.map(f=>compressImg(f).then(u=>{if(u){const im=document.createElement('img');im.src=u;im.className='w-14 h-14 object-cover rounded-lg';$('fx-p').appendChild(im)}return u}))}},
     preConfirm:async()=>{const w=$('fx-w').value,hw=$('fx-h').value.trim();
+      const et=$('fx-t').value;if(!et)return Swal.showValidationMessage('กรุณาระบุวันที่และเวลาที่ซ่อมเสร็จ');
+      const pad=s=>String(s||'').replace(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):/,(m,d,hh)=>d+'T'+('0'+hh).slice(-2)+':').slice(0,16);
+      if(t.date&&et<pad(t.date))return Swal.showValidationMessage('เวลาที่ซ่อมเสร็จต้องไม่ก่อนเวลาแจ้งซ่อม ('+String(t.date).slice(0,16)+')');
+      if(et>nowLocal())return Swal.showValidationMessage('เวลาที่ซ่อมเสร็จต้องไม่เป็นอนาคต');
       if(!w)return Swal.showValidationMessage('กรุณาเลือกช่างผู้รับผิดชอบ');
       if(!hw)return Swal.showValidationMessage('กรุณาระบุวิธีแก้ปัญหา');
       if(!sel.size)return Swal.showValidationMessage('กรุณาเลือก Root Cause อย่างน้อย 1 รายการ');
       for(const [c,v] of sel){
         if(c==='อื่นๆ'&&!v.o.trim())return Swal.showValidationMessage('กรุณาระบุประเภทของปัญหาในช่อง “อื่นๆ”');
         if(!v.d.trim())return Swal.showValidationMessage('กรุณาระบุว่าทำอะไรใน Root Cause: '+c)}
-      return{tech:w,sec:secOf(w),how:hw,causes:[...sel].map(([c,v])=>({c:c==='อื่นๆ'?'อื่นๆ: '+v.o.trim():c,d:v.d.trim()})),imgs:(await Promise.all(reads)).filter(Boolean)}}});
+      return{end:et.replace('T',' '),tech:w,sec:secOf(w),how:hw,causes:[...sel].map(([c,v])=>({c:c==='อื่นๆ'?'อื่นๆ: '+v.o.trim():c,d:v.d.trim()})),imgs:(await Promise.all(reads)).filter(Boolean)}}});
   if(!r.isConfirmed)return false;
-  return save(async()=>{const end=nowLocal().replace('T',' '),v=r.value;if(remoteOn){await api('updateRepair',{row:t.row,ts:t.date,machine:t.motor,images:v.imgs,data:{status:'COMPLETE',tech:v.tech,fixHow:v.how,rootCause:v.causes.map(c=>c.c).join(', '),finish:end}});for(const c of v.causes)await api('rootCause',{row:[t.wo,c.c,c.d,v.tech,end,t.motor]})}t.status='done';t.done=end.slice(0,10);t.finish=end;t.fix={...v,end}},'ย้ายไปแท็บ “เสร็จสิ้น” แล้ว');
+  return save(async()=>{const v=r.value,end=v.end;if(remoteOn){await api('updateRepair',{row:t.row,ts:t.date,machine:t.motor,images:v.imgs,data:{status:'COMPLETE',tech:v.tech,fixHow:v.how,rootCause:v.causes.map(c=>c.c).join(', '),finish:end}});for(const c of v.causes)await api('rootCause',{row:[t.wo,c.c,c.d,v.tech,end,t.motor]})}t.status='done';t.done=end.slice(0,10);t.finish=end;t.fix={...v,end}},'ย้ายไปแท็บ “เสร็จสิ้น” แล้ว');
 }
 
 const KF={mc:'',line:'',eff:'',from:'',to:'',q:''};
