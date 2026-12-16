@@ -268,7 +268,7 @@ async function dfGo(){
   try{
     const q='summary&from='+f+'&to='+t+'&line='+encodeURIComponent(DF.line)+'&eff='+encodeURIComponent(DF.eff)+'&cat='+DF.cat+'&mc='+encodeURIComponent(DF.mc);
     const sum=await apiGet(q);if(my!==dfSeq)return;
-    D.kpi=sum.kpi;D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top;
+    D.kpi=sum.kpi;D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top;if(sum.um)D.um=sum.um;
     D.sc=sum.range;renderDash();
     $('dash-sub').textContent=(DF.eff||'PRODUCTION STOP')+' · '+dfText();
     if(st)st.textContent='';
@@ -308,11 +308,13 @@ async function loadDone(reset){
   }catch(e){Swal.fire({...sw(),icon:'error',title:'โหลดงานที่เสร็จแล้วไม่สำเร็จ',text:e.message||'ลองใหม่อีกครั้ง',confirmButtonText:'ตกลง'})}
   doneLoading=false;renderKan();
 }
+function loadUt(){apiGet('utility').then(u=>{if(u&&u.l&&u.l.length){D.ut=u;if(view==='dash')renderDash()}}).catch(e=>console.warn('utility',e))}
+function refreshDash(){if(!remoteOn)return;loadUt();dfGo()}   // เรียกหลังบันทึกข้อมูล เพื่อให้แดชบอร์ดตรงกับชีต
 async function loadRemote(){
   if(!doneLoaded&&!doneLoading){doneLoaded=true;loadDone(true)}   // โหลดแท็บเสร็จสิ้นพร้อมกัน ไม่รอทีหลัง
   try{
     const sf=n=>apiGet(n).catch(e=>{console.warn(n,e);return null});
-    const pSum=sf('summary');   // สรุปกราฟช้ากว่า ไม่รอ ให้แสดงรายการก่อน
+    const pSum=sf('summary');loadUt();   // สรุปกราฟช้ากว่า ไม่รอ ให้แสดงรายการก่อน
     let [rows,dash]=await Promise.all([sf('tasks'),sf('dashboard')]);
     if(!rows)rows=await apiGet('repairs');
     if(!dash)throw new Error('dashboard');
@@ -333,7 +335,7 @@ async function loadRemote(){
     booting=false;if(view==='kan')renderKan();
     pSum.then(sum=>{
       if(sum&&sum.kpi){D.kpi=sum.kpi}
-      if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top}
+      if(sum){D.mon=sum.mon;D.bm=sum.bm;D.trend=sum.trend;D.sym=sum.sym;D.loc=sum.loc;D.top=sum.top;if(sum.um)D.um=sum.um}
       if(view==='dash')renderDash();
       const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)'});
   }catch(e){const b=$('sync');if(b)b.textContent='○ ใช้ข้อมูลตัวอย่าง (เชื่อมต่อชีตไม่ได้)';console.warn(e)}finally{booting=false;if(view==='kan')renderKan()}
@@ -343,6 +345,7 @@ async function save(fn,okText,noKey){
   Swal.fire({...sw(),title:'กำลังบันทึกข้อมูล…',text:'กรุณารอสักครู่',allowOutsideClick:false,showConfirmButton:false,didOpen:()=>Swal.showLoading()});
   try{
     const extra=await fn();
+    try{refreshDash()}catch(e){}
     await Swal.fire({...sw(),icon:'success',title:'บันทึกสำเร็จ',text:(extra||okText),timer:1800,showConfirmButton:false});
     return true;
   }catch(e){
