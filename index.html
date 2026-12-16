@@ -97,7 +97,7 @@ html.dark body{background:#0b0b1a}
       <nav id="ktabs" class="w-28 sm:w-52 shrink-0 space-y-2 self-start sticky top-20"></nav>
       <div class="flex-1 min-w-0">
         <h2 id="k-title" class="font-semibold text-lg mb-3"></h2>
-        <div id="k-list" class="grid xl:grid-cols-2 gap-3"></div>
+        <div id="k-list" class="flex flex-col gap-2.5"></div>
       </div>
     </div>
   </section>
@@ -146,6 +146,7 @@ const sw=()=>({background:dark?'#0f172a':'#ffffff',color:dark?'#e2e8f0':'#0f172a
 const API_URL='https://script.google.com/macros/s/AKfycbxbhkHOzxrHMLWQv2IhphFP66b4VW6fd9FClge4FWOTJbf6Xeet8PhdARxDXmilSMCMhQ/exec';
 let API_KEY='';try{API_KEY=localStorage.getItem('apiKey')||''}catch(e){}
 async function ensureKey(){
+  return true;
   if(API_KEY)return true;
   const r=await Swal.fire({...sw(),title:'รหัสเชื่อมต่อ Google Sheet',text:'ใส่รหัส (SECRET) ที่ตั้งไว้ใน Apps Script — เก็บไว้ในเบราว์เซอร์นี้เท่านั้น',input:'password',inputPlaceholder:'รหัสลับ',showCancelButton:true,confirmButtonText:'ตกลง',cancelButtonText:'ยกเลิก',inputValidator:v=>!v&&'กรุณาใส่รหัส'});
   if(!r.isConfirmed)return false;
@@ -181,8 +182,8 @@ async function loadRemote(){
     const b=$('sync');if(b)b.textContent=sum?'● เชื่อมต่อ Google Sheet แล้ว':'◐ เชื่อมชีตแล้ว (กราฟยังเป็นข้อมูลตัวอย่าง — อัปเดต Code.gs)';
   }catch(e){const b=$('sync');if(b)b.textContent='○ ใช้ข้อมูลตัวอย่าง (เชื่อมต่อชีตไม่ได้)';console.warn(e)}
 }
-async function save(fn,okText){
-  if(!(await ensureKey()))return false;
+async function save(fn,okText,noKey){
+  if(!noKey&&!(await ensureKey()))return false;
   Swal.fire({...sw(),title:'กำลังบันทึกข้อมูล…',text:'กรุณารอสักครู่',allowOutsideClick:false,showConfirmButton:false,didOpen:()=>Swal.showLoading()});
   try{
     const extra=await fn();
@@ -271,7 +272,7 @@ $('f-rep').onsubmit=async e=>{
     if(!tv)throw new Error('กรุณาระบุเวลาที่แจ้งซ่อม');
     if(new Date(tv)>new Date(Date.now()+300000))throw new Error('เวลาที่แจ้งซ่อมต้องไม่เกินเวลาปัจจุบัน');
     const mi=D.mc[m]||[];const res=await api('newRepair',{data:{ts:tv.replace('T',' '),reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,machine:m,issue:n,stop,status:'MACHINE STOP'}});tasks.push({id:nid++,kind:'repair',status:'todo',zone:'',motor:m,title:n,wo:res.wo,cat:'',loc:'—',line:mi[0]||'—',stop,reporter:$('p-who').value.trim()||'ไม่ระบุ',section:dept,date:tv.replace('T',' '),urgent:stop==='หยุด'});
-  },'ส่งรายการเข้าคิว “รอดำเนินการ” แล้ว');
+  },'ส่งรายการเข้าคิว “รอดำเนินการ” แล้ว',true);
   if(ok){e.target.reset();tTouched=false;setNow(true);ktab='todo';go('kan')}
 };
 
@@ -343,20 +344,29 @@ function renderKan(){
   document.querySelectorAll('.ktab').forEach(b=>b.onclick=()=>{ktab=b.dataset.k;renderKan()});
   const cur=KT.find(t=>t.id===ktab);
   $('k-title').textContent=`${cur.label} · ${cur.sub}`;
-  const list=tasks.filter(t=>t.status===ktab);
+  const list=tasks.filter(t=>t.status===ktab).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const act={todo:['เริ่มดำเนินการ','doing'],doing:['เสร็จสิ้นงาน','done'],late:['เริ่มทำ PM','doing']}[ktab];
-  $('k-list').innerHTML=list.length?list.map(t=>`
-    <div data-id="${t.id}" class="kc cursor-pointer rounded-2xl bg-white dark:bg-[#15152b] p-4 shadow hover:shadow-lg transition">
-      <div class="flex items-center gap-2 text-xs mb-2">
-        <span class="rounded-full px-2 py-0.5 ${t.kind==='pm'?'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300':'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'}">${t.kind==='pm'?'PM':'ซ่อม'}</span>
-        ${t.urgent?'<span class="rounded-full px-2 py-0.5 bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">เร่งด่วน</span>':''}
-        ${t.stop&&t.stop!=='—'?`<span class="rounded-full px-2 py-0.5 ${t.stop==='หยุด'?'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300':'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">${esc(t.stop)}</span>`:''}<span class="ml-auto text-slate-500">${esc(t.date)}</span>
+  const dparts=v=>{const m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})[ T]?(\d{2}:\d{2})?/);return m?{d:(+m[3])+' '+MN[+m[2]-1],y:m[1],t:m[4]||''}:{d:esc(v||'—'),y:'',t:''}};
+  $('k-list').innerHTML=list.length?list.map(t=>{const dp=dparts(t.date);return `
+    <div data-id="${t.id}" class="kc cursor-pointer rounded-2xl bg-white dark:bg-[#15152b] shadow hover:shadow-lg transition flex flex-col sm:flex-row sm:items-stretch overflow-hidden">
+      <div class="shrink-0 sm:w-32 flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0 px-4 py-2.5 sm:py-3 text-white bg-gradient-to-br ${t.urgent?'from-rose-500 to-pink-600':'from-violet-500 to-purple-600'}">
+        <div class="text-lg sm:text-xl font-bold leading-tight">${dp.d}</div>
+        <div class="text-xs opacity-90">${dp.y}</div>
+        <div class="text-sm font-semibold sm:mt-1">${dp.t?dp.t+' น.':''}</div>
       </div>
-      <div class="font-medium">${esc(t.title)}</div>
-      <div class="text-sm text-slate-500 mt-1">${esc(t.line&&t.line!=='—'?t.line:(t.loc&&t.loc!=='—'?t.loc:'—'))} · เครื่อง ${esc(t.motor)}</div>
-      ${t.done?`<div class="text-xs text-emerald-500 mt-2">ซ่อมเสร็จ ${t.done}</div>`:''}
-      ${actBtn(t,act)}<div class="text-[10px] text-slate-400 mt-2 text-center">แตะที่การ์ดเพื่อดูรายละเอียด</div>
-    </div>`).join(''):'<div class="col-span-full text-center text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12">ไม่มีรายการ</div>';
+      <div class="flex-1 min-w-0 p-3 sm:p-4">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs mb-1.5">
+          <span class="font-mono text-slate-500">${esc(t.wo||'')}</span>
+          <span class="rounded-full px-2 py-0.5 ${t.kind==='pm'?'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300':'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'}">${t.kind==='pm'?'PM':'ซ่อม'}</span>
+          ${t.urgent?'<span class="rounded-full px-2 py-0.5 bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">เร่งด่วน</span>':''}
+          ${t.stop&&t.stop!=='—'?`<span class="rounded-full px-2 py-0.5 ${t.stop==='หยุด'?'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300':'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">${esc(t.stop)}</span>`:''}
+          ${t.done?`<span class="text-emerald-500">ซ่อมเสร็จ ${esc(t.done)}</span>`:''}
+        </div>
+        <div class="font-medium break-words">${esc(t.title)}</div>
+        <div class="text-sm text-slate-500 mt-0.5">เครื่อง <b>${esc(t.motor)}</b> · ${esc(t.line&&t.line!=='—'?t.line:(t.loc&&t.loc!=='—'?t.loc:'—'))}${t.reporter?' · แจ้งโดย '+esc(t.reporter):''}</div>
+      </div>
+      ${(t.status==='todo'||t.status==='doing'||act)?`<div class="sm:w-60 shrink-0 px-3 pb-3 sm:p-3 sm:pl-0 flex items-center">${actBtn(t,act).replace('mt-3','mt-0 w-full')}</div>`:''}
+    </div>`}).join(''):'<div class="text-center text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12">ไม่มีรายการ</div>';
   document.querySelectorAll('.kc').forEach(c=>c.onclick=ev=>{if(ev.target.closest('button'))return;showDetail(tasks.find(x=>x.id==c.dataset.id))});
   document.querySelectorAll('.mv').forEach(b=>b.onclick=async()=>{
     const t=tasks.find(x=>x.id==b.dataset.id);
