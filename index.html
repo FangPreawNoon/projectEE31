@@ -17,7 +17,7 @@ body{background:#f4f3fb;min-height:100vh}
 html.dark body{background:#0b0b1a}
 .view{display:none}.view.on{display:block}
 .dock-btn.on{background:linear-gradient(135deg,#ee4c8a,#9b59b6);color:#fff;box-shadow:0 6px 16px rgba(238,76,138,.4)}
-.card{background:#fff;border:0;border-radius:1rem;padding:1rem;box-shadow:0 4px 18px rgba(120,90,180,.08);display:flex;flex-direction:column}.cw{flex:1;min-height:100px;position:relative;min-width:0}html.dark .card{background:#15152b;box-shadow:none}.ct{font-size:.75rem;font-weight:600;margin-bottom:.25rem}.pill{color:#fff;font-weight:700;text-align:center;border-radius:.5rem;padding:.25rem;margin-bottom:.5rem}
+.card{background:#fff;border:0;border-radius:1rem;padding:1rem;box-shadow:0 4px 18px rgba(120,90,180,.08);display:flex;flex-direction:column}.cw{flex:none;height:160px;position:relative;min-width:0;overflow:hidden}html.dark .card{background:#15152b;box-shadow:none}.ct{font-size:.75rem;font-weight:600;margin-bottom:.25rem}.pill{color:#fff;font-weight:700;text-align:center;border-radius:.5rem;padding:.25rem;margin-bottom:.5rem}
 .ktab.on{background:linear-gradient(135deg,#ee4c8a,#9b59b6);color:#fff}
 </style>
 </head>
@@ -39,22 +39,22 @@ html.dark body{background:#0b0b1a}
     <div id="gc" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
     <div class="grid lg:grid-cols-5 gap-3">
       <div id="prod" class="lg:col-span-2 card"></div>
-      <div class="lg:col-span-3 card"><h3 class="ct">Daily Trend Breakdown Last 60 Days (Times)</h3><div class="cw" style="min-height:220px"><canvas id="c-trend"></canvas></div></div>
+      <div class="lg:col-span-3 card"><h3 class="ct">Daily Trend Breakdown Last 60 Days (Times)</h3><div class="cw" style="height:220px"><canvas id="c-trend"></canvas></div></div>
     </div>
     <div class="grid lg:grid-cols-3 gap-3">
-      <div class="card"><h3 class="ct">D/T (%) target &lt; 5%</h3><div class="cw" style="min-height:150px"><canvas id="c-dt"></canvas></div></div>
-      <div class="card"><h3 class="ct">MTTR (Hr.) target &lt; 8 hrs.</h3><div class="cw" style="min-height:150px"><canvas id="c-mttr"></canvas></div></div>
-      <div class="card"><h3 class="ct">MTBF (Hr.) target &gt; 300 hrs.</h3><div class="cw" style="min-height:150px"><canvas id="c-mtbf"></canvas></div></div>
+      <div class="card"><h3 class="ct">D/T (%) target &lt; 5%</h3><div class="cw" style="height:150px"><canvas id="c-dt"></canvas></div></div>
+      <div class="card"><h3 class="ct">MTTR (Hr.) target &lt; 8 hrs.</h3><div class="cw" style="height:150px"><canvas id="c-mttr"></canvas></div></div>
+      <div class="card"><h3 class="ct">MTBF (Hr.) target &gt; 300 hrs.</h3><div class="cw" style="height:150px"><canvas id="c-mtbf"></canvas></div></div>
     </div>
     <div class="grid sm:grid-cols-2 lg:grid-cols-12 gap-3">
-      <div class="lg:col-span-3 card"><h3 class="ct text-center">SYMPTOMS ISSUE</h3><div class="cw" style="min-height:240px"><canvas id="c-sym"></canvas></div></div>
-      <div class="lg:col-span-3 card"><h3 class="ct text-center">LOCATION</h3><div class="cw" style="min-height:240px"><canvas id="c-loc"></canvas></div></div>
-      <div class="lg:col-span-3 card"><h3 class="ct">TOP 10 MACHINE BREAKDOWN</h3><div class="cw" style="min-height:240px"><canvas id="c-top"></canvas></div></div>
-      <div class="lg:col-span-3 card"><h3 class="ct">Number of Breakdown per Month</h3><div class="cw" style="min-height:240px"><canvas id="c-bm"></canvas></div></div>
+      <div class="lg:col-span-3 card"><h3 class="ct text-center">SYMPTOMS ISSUE</h3><div class="cw" style="height:240px"><canvas id="c-sym"></canvas></div></div>
+      <div class="lg:col-span-3 card"><h3 class="ct text-center">LOCATION</h3><div class="cw" style="height:240px"><canvas id="c-loc"></canvas></div></div>
+      <div class="lg:col-span-3 card"><h3 class="ct">TOP 10 MACHINE BREAKDOWN</h3><div class="cw" style="height:240px"><canvas id="c-top"></canvas></div></div>
+      <div class="lg:col-span-3 card"><h3 class="ct">Number of Breakdown per Month</h3><div class="cw" style="height:240px"><canvas id="c-bm"></canvas></div></div>
     </div>
     <div class="grid lg:grid-cols-2 gap-3">
-      <div class="card gap-2"><div class="pill bg-gradient-to-r from-purple-500 to-indigo-500">RO &amp; WATER USAGE</div><div class="grid grid-cols-2 gap-3 flex-1"><div class="cw" style="min-height:130px"><canvas id="c-water"></canvas></div><div class="cw" style="min-height:130px"><canvas id="c-ro"></canvas></div></div><div class="pill bg-gradient-to-r from-pink-500 to-orange-400">ELECTRICITY USAGE</div><div class="grid grid-cols-2 gap-3 flex-1"><div class="cw" style="min-height:130px"><canvas id="c-kwh"></canvas></div><div class="cw" style="min-height:130px"><canvas id="c-tou"></canvas></div></div></div>
-      <div class="flex flex-col gap-3"><div class="card flex-1"><h3 class="ct">Utility / PM Jobs per Month</h3><div class="cw" style="min-height:150px"><canvas id="c-um"></canvas></div></div></div>
+      <div class="card gap-2"><div class="pill bg-gradient-to-r from-purple-500 to-indigo-500">RO &amp; WATER USAGE</div><div class="grid sm:grid-cols-2 gap-3 flex-1"><div class="cw" style="height:130px"><canvas id="c-water"></canvas></div><div class="cw" style="height:130px"><canvas id="c-ro"></canvas></div></div><div class="pill bg-gradient-to-r from-pink-500 to-orange-400">ELECTRICITY USAGE</div><div class="grid sm:grid-cols-2 gap-3 flex-1"><div class="cw" style="height:130px"><canvas id="c-kwh"></canvas></div><div class="cw" style="height:130px"><canvas id="c-tou"></canvas></div></div></div>
+      <div class="flex flex-col gap-3"><div class="card flex-1"><h3 class="ct">Utility / PM Jobs per Month</h3><div class="cw" style="height:150px"><canvas id="c-um"></canvas></div></div></div>
     </div>
   </section>
 
@@ -93,8 +93,8 @@ html.dark body{background:#0b0b1a}
 
   <!-- KANBAN -->
   <section id="v-kan" class="view">
-    <div class="flex gap-3 sm:gap-5">
-      <nav id="ktabs" class="w-28 sm:w-52 shrink-0 space-y-2 self-start sticky top-20"></nav>
+    <div class="flex flex-col sm:flex-row gap-3 sm:gap-5">
+      <nav id="ktabs" class="grid grid-cols-3 gap-2 sm:block sm:w-52 sm:shrink-0 sm:space-y-2 sm:self-start sm:sticky sm:top-20"></nav>
       <div class="flex-1 min-w-0">
         <h2 id="k-title" class="font-semibold text-lg mb-3"></h2>
         <div id="k-list" class="flex flex-col gap-2.5"></div>
@@ -339,7 +339,7 @@ async function finishModal(t){
 function renderKan(){
   $('ktabs').innerHTML=KT.map(t=>{
     const n=tasks.filter(x=>x.status===t.id).length;
-    return `<button data-k="${t.id}" class="ktab ${t.id===ktab?'on':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'} w-full text-left rounded-xl p-2.5 sm:p-3 transition shadow-sm"><div class="flex items-center justify-between gap-1"><span class="text-sm font-semibold">${t.ic} ${t.label}</span><span class="text-xs rounded-full px-2 py-0.5 ${t.id===ktab?'bg-white/25':'bg-slate-100 dark:bg-slate-800'}">${n}</span></div><div class="hidden sm:block text-xs mt-1 opacity-70">${t.sub}</div></button>`;
+    return `<button data-k="${t.id}" class="ktab ${t.id===ktab?'on':'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'} w-full text-left rounded-xl p-2.5 sm:p-3 transition shadow-sm"><div class="flex items-center justify-between gap-1"><span class="text-xs sm:text-sm font-semibold leading-tight">${t.ic} ${t.label}</span><span class="text-xs rounded-full px-2 py-0.5 ${t.id===ktab?'bg-white/25':'bg-slate-100 dark:bg-slate-800'}">${n}</span></div><div class="hidden sm:block text-xs mt-1 opacity-70">${t.sub}</div></button>`;
   }).join('');
   document.querySelectorAll('.ktab').forEach(b=>b.onclick=()=>{ktab=b.dataset.k;renderKan()});
   const cur=KT.find(t=>t.id===ktab);
@@ -349,10 +349,9 @@ function renderKan(){
   const dparts=v=>{const m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})[ T]?(\d{2}:\d{2})?/);return m?{d:(+m[3])+' '+MN[+m[2]-1],y:m[1],t:m[4]||''}:{d:esc(v||'—'),y:'',t:''}};
   $('k-list').innerHTML=list.length?list.map(t=>{const dp=dparts(t.date);return `
     <div data-id="${t.id}" class="kc cursor-pointer rounded-2xl bg-white dark:bg-[#15152b] shadow hover:shadow-lg transition flex flex-col sm:flex-row sm:items-stretch overflow-hidden">
-      <div class="shrink-0 sm:w-32 flex sm:flex-col items-center sm:justify-center gap-2 sm:gap-0 px-4 py-2.5 sm:py-3 text-white bg-gradient-to-br ${t.urgent?'from-rose-500 to-pink-600':'from-violet-500 to-purple-600'}">
-        <div class="text-lg sm:text-xl font-bold leading-tight">${dp.d}</div>
-        <div class="text-xs opacity-90">${dp.y}</div>
-        <div class="text-sm font-semibold sm:mt-1">${dp.t?dp.t+' น.':''}</div>
+      <div class="shrink-0 sm:w-40 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-0.5 px-4 pt-2.5 sm:py-3 sm:pr-0 border-l-4 ${t.urgent?'border-rose-500':'border-violet-500'}">
+        <div class="text-sm font-medium">${dp.d} ${dp.y}</div>
+        <div class="text-xs text-slate-500">${dp.t?dp.t+' น.':''}</div>
       </div>
       <div class="flex-1 min-w-0 p-3 sm:p-4">
         <div class="flex flex-wrap items-center gap-1.5 text-xs mb-1.5">
@@ -389,13 +388,22 @@ const pmLate=()=>pmItems.filter(x=>x.plan<TODAY).sort((a,b)=>a.plan.localeCompar
 const TH='sticky top-0 bg-slate-800 text-white text-xs';
 function pmTable(list){
   if(!list.length)return '<div class="text-center text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12 text-sm">ไม่มีรายการ</div>';
-  return `<table class="w-full text-sm min-w-[640px]"><thead><tr class="${TH}"><th class="p-2 text-left">เลขเครื่องจักร</th><th class="text-left">ตำแหน่ง</th><th>Level</th><th class="text-left">วันที่ PM</th><th class="text-left">กำหนด</th><th></th></tr></thead><tbody>${list.map(x=>{const n=dd(x.plan,TODAY);
+  return `<div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${list.map(x=>{const n=dd(x.plan,TODAY);
     const c=n<0?`<span class="rounded-full px-2 py-0.5 text-xs bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300">เกินกำหนด ${-n} วัน</span>`:n===0?'<span class="rounded-full px-2 py-0.5 text-xs bg-amber-100 text-amber-700">วันนี้</span>':`<span class="rounded-full px-2 py-0.5 text-xs bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300">อีก ${n} วัน</span>`;
-    return `<tr class="border-b border-slate-200/70 dark:border-slate-800"><td class="p-2"><div class="font-semibold">${esc(x.code)}</div><div class="text-xs text-slate-500">${esc(x.name)}</div></td><td>${esc(x.loc)}</td><td class="text-center">${esc(x.lv)}</td><td>${x.plan}</td><td>${c}</td><td class="text-right p-2"><button data-id="${x.id}" class="pmdone rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white text-xs px-3 py-1.5 hover:opacity-90 transition">เสร็จสิ้น</button></td></tr>`}).join('')}</tbody></table>`;
+    return `<div class="rounded-2xl bg-white dark:bg-[#15152b] shadow p-3.5 flex flex-col gap-1.5">
+      <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold">${esc(x.code)}</div><div class="text-xs text-slate-500 break-words">${esc(x.name)}</div></div>${c}</div>
+      <div class="text-sm text-slate-500">${esc(x.loc)} · Level ${esc(x.lv)}</div>
+      <div class="text-sm">วันที่ PM: <b>${esc(x.plan)}</b></div>
+      <button data-id="${x.id}" class="pmdone mt-1 w-full rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white text-sm py-1.5 hover:opacity-90 transition">เสร็จสิ้น</button></div>`}).join('')}</div>`;
 }
 function pmHistTable(list){
   if(!list.length)return '<div class="text-center text-slate-500 py-12 text-sm">ยังไม่มีประวัติ</div>';
-  return `<table class="w-full text-sm min-w-[760px]"><thead><tr class="${TH}"><th class="p-2 text-left">เสร็จเมื่อ</th><th class="text-left">เลขเครื่องจักร</th><th class="text-left">ตำแหน่ง</th><th class="text-left">เริ่ม – เสร็จ</th><th>I (A)</th><th>V (V)</th><th>T (°C)</th><th>รูป</th><th class="text-left">ที่มา</th></tr></thead><tbody>${list.map(x=>`<tr class="border-b border-slate-200/70 dark:border-slate-800"><td class="p-2">${esc(x.end)}</td><td><div class="font-semibold">${esc(x.code)}</div><div class="text-xs text-slate-500">${esc(x.name)}</div></td><td>${esc(x.loc)}</td><td class="text-xs">${x.src==='Excel'?'—':esc(x.start)+'<br>'+esc(x.end)}</td><td class="text-center">${x.i??'—'}</td><td class="text-center">${x.v??'—'}</td><td class="text-center">${x.t??'—'}</td><td class="text-center">${x.imgs.length?`<button class="pmimg underline text-purple-500" data-k="${pmHist.indexOf(x)}">📷 ${x.imgs.length}</button>`:'—'}</td><td class="text-xs text-slate-500">${x.src==='Excel'?'ไฟล์ Excel':esc(x.by)}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">${list.map(x=>`<div class="rounded-2xl bg-white dark:bg-[#15152b] shadow p-3.5 flex flex-col gap-1.5">
+    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold">${esc(x.code)}</div><div class="text-xs text-slate-500 break-words">${esc(x.name)}</div></div><span class="text-xs text-slate-500 shrink-0">${esc(x.end)}</span></div>
+    <div class="text-sm text-slate-500">${esc(x.loc)}</div>
+    ${x.src==='Excel'?'':`<div class="text-xs text-slate-500">เริ่ม ${esc(x.start)} → เสร็จ ${esc(x.end)}</div>`}
+    <div class="grid grid-cols-3 gap-1 text-center text-sm"><div><div class="text-[11px] opacity-70">I (A)</div><b>${x.i??'—'}</b></div><div><div class="text-[11px] opacity-70">V (V)</div><b>${x.v??'—'}</b></div><div><div class="text-[11px] opacity-70">T (°C)</div><b>${x.t??'—'}</b></div></div>
+    <div class="flex items-center justify-between text-xs text-slate-500"><span>${x.src==='Excel'?'ไฟล์ Excel':esc(x.by)}</span>${x.imgs.length?`<button class="pmimg underline text-purple-500" data-k="${pmHist.indexOf(x)}">📷 ${x.imgs.length}</button>`:''}</div></div>`).join('')}</div>`;
 }
 function renderPM(){
   const up=pmUp(),lt=pmLate(),T=[['cycle','🔁 รอบ PM ทุก 6 เดือน',up.length],['late','⏰ งานล่าช้า',lt.length],['hist','📋 ประวัติการบันทึก',pmHist.length]];
