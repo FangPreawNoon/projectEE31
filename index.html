@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KPI Maintenance Dashboard – Tenneco</title>
+<title>KPI Maintenance Dashboard</title>
 <meta name="claude:search" content="แอปบริหารพลังงานและแจ้งซ่อมมอเตอร์ของโรงสีข้าว มีแดชบอร์ด ฟอร์มแจ้งซ่อม และบอร์ด Kanban แถบเมนูลอยด้านล่าง สลับโหมดกลางวัน/กลางคืนได้ คล้ายระบบ CMMS หรือ maintenance tracker">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['"IBM Plex Sans Thai"','system-ui','sans-serif']}}}}</script>
@@ -25,7 +25,7 @@ html.dark body{background:#0b0b1a}
 
 <header class="sticky top-0 z-30 backdrop-blur bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
   <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-    <div class="flex items-center gap-2 font-bold rounded-xl px-3 py-1.5 text-white bg-gradient-to-r from-pink-500 to-purple-600 shadow"><span class="text-xl">⚡</span><span>Tenneco Maintenance</span></div>
+    <div class="flex items-center gap-2 font-bold rounded-xl px-3 py-1.5 text-white bg-gradient-to-r from-pink-500 to-purple-600 shadow"><span class="text-xl">⚡</span><span>Maintenance</span></div>
     <span id="sync" class="text-xs text-slate-500 hidden sm:inline">… กำลังเชื่อมต่อชีต</span>
     <button id="theme" class="flex items-center gap-2 rounded-full border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="สลับโหมด"></button>
   </div>
@@ -35,7 +35,7 @@ html.dark body{background:#0b0b1a}
 
   <!-- DASHBOARD -->
   <section id="v-dash" class="view on space-y-3">
-    <div class="rounded-2xl bg-white dark:bg-[#15152b] shadow px-4 py-3 font-bold flex flex-wrap items-center gap-x-3"><span class="bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">TENNECO KPI MAINTENANCE</span> <span id="dash-sub" class="text-xs font-normal opacity-80">PRODUCTION STOP · ม.ค.–ธ.ค. 2026 · ข้อมูลจาก BREAKDOWN-DATA.xlsx</span></div>
+    <div class="rounded-2xl bg-white dark:bg-[#15152b] shadow px-4 py-3 font-bold flex flex-wrap items-center gap-x-3"><span class="bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">KPI MAINTENANCE</span> <span id="dash-sub" class="text-xs font-normal opacity-80">PRODUCTION STOP · ม.ค.–ธ.ค. 2026 · ข้อมูลจาก BREAKDOWN-DATA.xlsx</span></div>
     <div id="dash-flt" class="rounded-2xl bg-white dark:bg-[#15152b] shadow p-3"></div>
     <div id="gc" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
     <div class="grid lg:grid-cols-5 gap-3">
@@ -209,7 +209,7 @@ function printReport(w,title,sub,heads,rows){
 
 function printDoc(w,title,body){
   const css='@page{size:A4;margin:14mm}body{font-family:"IBM Plex Sans Thai",Tahoma,sans-serif;font-size:13px;color:#111}h1{font-size:20px;margin:0}.hd{border-bottom:3px solid #6d28d9;padding-bottom:6px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end}.hd small{color:#555}h2{font-size:14px;background:#f1e8ff;color:#4c1d95;padding:4px 8px;margin:14px 0 6px;border-radius:4px}table{border-collapse:collapse;width:100%}td{border:1px solid #ddd;padding:5px 8px;vertical-align:top}td.k{width:30%;background:#fafafa;color:#555}.box{border:1px solid #ddd;padding:8px;white-space:pre-wrap;border-radius:4px}.im{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.im img{width:100%;height:150px;object-fit:cover;border:1px solid #ddd}';
-  const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="hd"><h1>'+esc(title)+'</h1><small>Tenneco Maintenance · ออกรายงาน '+new Date().toLocaleString('th-TH')+'</small></div>'+body+'</body></html>';
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="hd"><h1>'+esc(title)+'</h1><small>Maintenance · ออกรายงาน '+new Date().toLocaleString('th-TH')+'</small></div>'+body+'</body></html>';
   if(!w)return false;w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},1600);return true}
 const kvT=rows=>'<table>'+rows.filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>'<tr><td class="k">'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>';
 const imgsH=l=>l&&l.length?'<h2>รูปภาพประกอบ</h2><div class="im">'+l.map(u=>'<img src="'+esc(imgSrc(u))+'"'+imgFb(u)+'>').join('')+'</div>':'';
